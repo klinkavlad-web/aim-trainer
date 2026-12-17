@@ -1,80 +1,123 @@
-for (int i = 0; i < 40; ++i) {
-            sf::RectangleShape strip({(float)window.getSize().x, 20});
-            strip.setPosition(0, i * 20);
-            int c = 8 + i / 2;
-            strip.setFillColor(sf::Color(c, c, c + 12));
-            window.draw(strip);
-        }
-        for (auto& s : stars) window.draw(s.shape);
+#include <SFML/Graphics.hpp>
+#include <iostream>
+#include <vector>
+#include <cmath>
+#include <string>
+#include <random>
+#include <ctime>
 
-        if (screen == Screen::Menu) {
-            btnPlay.draw(window);
-            btnSet.draw(window);
-            btnRec.draw(window);
-            btnExit.draw(window);
+std::mt19937 rng(static_cast<unsigned>(std::time(nullptr)));
+float randF(float a, float b) { return a + (b - a) * (rng() / (float)rng.max()); }
 
-            if (fontOk) {
-                sf::Text title;
-                title.setFont(font);
-                title.setString("AIM TRAINER");
-                title.setCharacterSize(72);
-                title.setFillColor(sf::Color(120, 200, 255));
-                title.setOutlineThickness(2.f);
-                title.setOutlineColor(sf::Color(60, 100, 180));
-                sf::FloatRect tb = title.getLocalBounds();
-                title.setOrigin(tb.left + tb.width/2, tb.top + tb.height/2);
-                title.setPosition(512, 120);
-                window.draw(title);
+int main() {
+    sf::RenderWindow window(sf::VideoMode(1024, 768), "Aim Trainer");
+    window.setFramerateLimit(144);
+    window.setMouseCursorVisible(false);
+
+    sf::Font font;
+    bool fontOk = font.loadFromFile("arial.ttf");
+    if (!fontOk) font.loadFromFile("C:/Windows/Fonts/arial.ttf");
+
+    int score = 0, missed = 0;
+    float timeLeft = 30.f;
+    float radius = 25.f;
+    bool gameOver = false;
+
+    sf::CircleShape target(radius);
+    target.setOrigin(radius, radius);
+    target.setFillColor(sf::Color::Red);
+    target.setOutlineThickness(3.f);
+    target.setOutlineColor(sf::Color::White);
+    target.setPosition(randF(80, 944), randF(80, 688));
+
+    sf::CircleShape cursor(12.f);
+    cursor.setOrigin(12.f, 12.f);
+    cursor.setFillColor(sf::Color::Transparent);
+    cursor.setOutlineThickness(2.f);
+    cursor.setOutlineColor(sf::Color::Cyan);
+
+    sf::Clock clock;
+
+    while (window.isOpen()) {
+        float dt = clock.restart().asSeconds();
+        sf::Vector2i mp = sf::Mouse::getPosition(window);
+        sf::Vector2f mouse = window.mapPixelToCoords(mp);
+
+        sf::Event e;
+        while (window.pollEvent(e)) {
+            if (e.type == sf::Event::Closed) window.close();
+            if (e.type == sf::Event::MouseButtonPressed &&
+                e.mouseButton.button == sf::Mouse::Left && !gameOver) {
+                sf::Vector2f d = mouse - target.getPosition();
+                if (d.x * d.x + d.y * d.y <= radius * radius) {
+                    score++;
+                    target.setPosition(randF(80, 944), randF(80, 688));
+                } else {
+                    missed++;
+                }
+            }
+            if (e.type == sf::Event::KeyPressed &&
+                e.key.code == sf::Keyboard::R) {
+                score = missed = 0;
+                timeLeft = 30.f;
+                gameOver = false;
+                target.setPosition(randF(80, 944), randF(80, 688));
             }
         }
-        else if (screen == Screen::Settings) {
-            slRadius.draw(window);
-            slSens.draw(window);
-            slTime.draw(window);
-            btnBack.draw(window);
-            btnM0.draw(window); btnM1.draw(window);
-            btnM2.draw(window); btnM3.draw(window);
-            btnSound.draw(window); btnColor.draw(window);
-            btnShake.draw(window); btnGlow.draw(window);
+
+        if (!gameOver) {
+            timeLeft -= dt;
+            if (timeLeft <= 0.f) { timeLeft = 0.f; gameOver = true; }
+        }
+
+        window.clear(sf::Color(15, 15, 30));
+
+        for (int i = 0; i < 40; ++i) {
+            sf::RectangleShape s({(float)window.getSize().x, 20});
+            s.setPosition(0, i * 20);
+            int c = 15 + i / 2;
+            s.setFillColor(sf::Color(c, c, c + 10));
+            window.draw(s);
+        }
+
+        if (!gameOver) {
+            window.draw(target);
 
             if (fontOk) {
                 sf::Text t;
                 t.setFont(font);
-                t.setCharacterSize(20);
+                t.setCharacterSize(24);
                 t.setFillColor(sf::Color::White);
-
-                t.setString("Радиус мишени: " + std::to_string((int)slRadius.value));
-                t.setPosition(340, 240);
+                t.setPosition(20, 20);
+                t.setString("Score: " + std::to_string(score));
                 window.draw(t);
 
-                t.setString("Чувствительность: " +
-                            std::to_string((int)(slSens.value * 100)) + "%");
-                t.setPosition(340, 300);
+                t.setFillColor(sf::Color::Cyan);
+                t.setPosition(20, 50);
+                t.setString("Missed: " + std::to_string(missed));
                 window.draw(t);
 
-                t.setString("Время: " + std::to_string((int)slTime.value) + "с");
-                t.setPosition(340, 350);
+                t.setFillColor(sf::Color::Yellow);
+                t.setPosition(20, 80);
+                t.setString("Time: " + std::to_string((int)timeLeft));
                 window.draw(t);
-
-                t.setString("РЕЖИМ");
-                t.setPosition(320, 95);
-                t.setFillColor(sf::Color(255, 220, 120));
-                window.draw(t);
-
-                sf::RectangleShape swatch({40, 40});
-                swatch.setPosition(560, 455);
-                swatch.setFillColor(cfg.targetColor());
-                swatch.setOutlineThickness(2.f);
-                swatch.setOutlineColor(sf::Color::White);
-                window.draw(swatch);
             }
+        } else if (fontOk) {
+            sf::Text t;
+            t.setFont(font);
+            t.setString("GAME OVER\n\nScore: " + std::to_string(score) +
+                        "\nPress R to restart");
+            t.setCharacterSize(48);
+            t.setFillColor(sf::Color::White);
+            sf::FloatRect b = t.getLocalBounds();
+            t.setOrigin(b.left + b.width / 2, b.top + b.height / 2);
+            t.setPosition(512, 384);
+            window.draw(t);
         }
-        else if (screen == Screen::Game || screen == Screen::Paused) {
-            for (auto& t : targets) t.draw(window, cfg.glowEnabled);
-            for (auto& p : particles) window.draw(p.shape);
 
-            sf::RectangleShape hud({300, 140});
-            hud.setPosition(15, 15);
-            hud.setFillColor(sf::Color(0, 0, 0, 140));
-            hud.setOutlineThickness(2.f);
-            hud.setOutlineColor(sf::Color(
+        cursor.setPosition(mouse);
+        window.draw(cursor);
+        window.display();
+    }
+    return 0;
+}
