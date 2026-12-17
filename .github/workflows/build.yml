@@ -24,7 +24,7 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
-      - name: Copy SFML DLLs
+      - name: Copy EXE and DLLs
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build\bin\Release
@@ -32,6 +32,9 @@ jobs:
           Copy-Item C:\SFML\bin\sfml-window-2.dll build\bin\Release\
           Copy-Item C:\SFML\bin\sfml-system-2.dll build\bin\Release\
           Copy-Item C:\SFML\bin\sfml-audio-2.dll build\bin\Release\
+          $exe = Get-ChildItem -Path build -Filter "AimTrainer.exe" -Recurse | Select-Object -First 1
+          Write-Host "Found EXE at: $($exe.FullName)"
+          Copy-Item $exe.FullName build\bin\Release\
           Get-ChildItem build\bin\Release
 
       - name: Upload EXE
