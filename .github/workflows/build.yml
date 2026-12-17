@@ -9,18 +9,28 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install SFML
+        shell: pwsh
         run: |
           Invoke-WebRequest -Uri "https://www.sfml-dev.org/files/SFML-2.6.1-windows-vc17-64-bit.zip" -OutFile "sfml.zip"
           Expand-Archive -Path "sfml.zip" -DestinationPath "C:\"
-          Rename-Item -Path "C:\SFML-2.6.1" -NewName "SFML"
+
+      - name: Find SFML
+        shell: pwsh
+        run: |
+          $sfml = Get-ChildItem C:\ -Directory | Where-Object { $_.Name -like "SFML*" } | Select-Object -First 1
+          Write-Host "Found: $($sfml.FullName)"
+          Rename-Item -Path $sfml.FullName -NewName "SFML"
 
       - name: Configure CMake
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSFML_DIR=C:/SFML/lib/cmake/SFML
+        shell: pwsh
+        run: |
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSFML_DIR="C:/SFML/lib/cmake/SFML"
 
       - name: Build
         run: cmake --build build --config Release
 
       - name: Copy SFML DLLs
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path build\bin\Release
           Copy-Item C:\SFML\bin\sfml-graphics-2.dll build\bin\Release\
