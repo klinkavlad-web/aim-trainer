@@ -8,23 +8,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install SFML
+      - name: Download SFML from GitHub
         shell: pwsh
         run: |
-          Invoke-WebRequest -Uri "https://www.sfml-dev.org/files/SFML-2.6.1-windows-vc17-64-bit.zip" -OutFile "sfml.zip"
+          $url = "https://github.com/SFML/SFML/releases/download/2.6.1/SFML-2.6.1-windows-vc17-64-bit.zip"
+          curl.exe -L --retry 5 --retry-delay 5 -o sfml.zip $url
           Expand-Archive -Path "sfml.zip" -DestinationPath "C:\"
-
-      - name: Find SFML
-        shell: pwsh
-        run: |
-          $sfml = Get-ChildItem C:\ -Directory | Where-Object { $_.Name -like "SFML*" } | Select-Object -First 1
-          Write-Host "Found: $($sfml.FullName)"
-          Rename-Item -Path $sfml.FullName -NewName "SFML"
+          if (Test-Path "C:\SFML-2.6.1") {
+            Rename-Item "C:\SFML-2.6.1" "SFML"
+          }
+          Write-Host "SFML installed at C:\SFML"
 
       - name: Configure CMake
-        shell: pwsh
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DSFML_DIR="C:/SFML/lib/cmake/SFML"
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSFML_DIR="C:/SFML/lib/cmake/SFML"
 
       - name: Build
         run: cmake --build build --config Release
@@ -37,6 +33,7 @@ jobs:
           Copy-Item C:\SFML\bin\sfml-window-2.dll build\bin\Release\
           Copy-Item C:\SFML\bin\sfml-system-2.dll build\bin\Release\
           Copy-Item C:\SFML\bin\sfml-audio-2.dll build\bin\Release\
+          Get-ChildItem build\bin\Release
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
