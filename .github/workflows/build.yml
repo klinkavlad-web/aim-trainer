@@ -1,0 +1,35 @@
+name: Build Windows EXE
+
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install SFML
+        run: |
+          Invoke-WebRequest -Uri "https://www.sfml-dev.org/files/SFML-2.6.1-windows-vc17-64-bit.zip" -OutFile "sfml.zip"
+          Expand-Archive -Path "sfml.zip" -DestinationPath "C:\"
+          Rename-Item -Path "C:\SFML-2.6.1" -NewName "SFML"
+
+      - name: Configure CMake
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DSFML_DIR=C:/SFML/lib/cmake/SFML
+
+      - name: Build
+        run: cmake --build build --config Release
+
+      - name: Copy SFML DLLs
+        run: |
+          New-Item -ItemType Directory -Force -Path build\bin\Release
+          Copy-Item C:\SFML\bin\sfml-graphics-2.dll build\bin\Release\
+          Copy-Item C:\SFML\bin\sfml-window-2.dll build\bin\Release\
+          Copy-Item C:\SFML\bin\sfml-system-2.dll build\bin\Release\
+          Copy-Item C:\SFML\bin\sfml-audio-2.dll build\bin\Release\
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: AimTrainer-Windows
+          path: build/bin/Release/
