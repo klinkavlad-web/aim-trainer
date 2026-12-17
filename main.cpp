@@ -87,3 +87,89 @@ struct Star {
             shape.setPosition(randF(0, 1024), -5);
     }
 };
+else if (screen == Screen::Settings) screen = Screen::Menu;
+                }
+                if (screen == Screen::Game && e.key.code == sf::Keyboard::R) resetGame();
+            }
+            if (e.type == sf::Event::MouseButtonPressed &&
+                e.mouseButton.button == sf::Mouse::Left) {
+                if (screen == Screen::Menu) {
+                    if (btnPlay.clicked()) resetGame();
+                    if (btnSet.clicked()) screen = Screen::Settings;
+                    if (btnExit.clicked()) window.close();
+                } else if (screen == Screen::Settings) {
+                    if (btnBack.clicked()) { cfg.save("settings.cfg"); screen = Screen::Menu; }
+                    if (btnM0.clicked()) cfg.gameMode = 0;
+                    if (btnM1.clicked()) cfg.gameMode = 1;
+                    if (btnM2.clicked()) cfg.gameMode = 2;
+                    if (btnM3.clicked()) cfg.gameMode = 3;
+                } else if (screen == Screen::Game) {
+                    if (cfg.soundEnabled) vShoot.play();
+                    bool hit = false;
+                    for (auto& t : targets) {
+                        if (t.contains(mouse)) {
+                            hit = true;
+                            combo++;
+                            score += 1 + combo / 5;
+                            for (int i = 0; i < 12; ++i)
+                                particles.emplace_back(mouse, t.color, 4.f);
+                            if (cfg.soundEnabled) vHit.play();
+                            if (cfg.screenShake) shakeAmount = 6.f;
+                            if (cfg.gameMode == 0) spawnAim();
+                            else if (cfg.gameMode == 2 || cfg.gameMode == 3) {
+                                t.position = {randF(80, 944), randF(80, 688)};
+                                t.scale = 0.f;
+                            }
+                            break;
+                        }
+                    }
+                    if (!hit) {
+                        missed++; combo = 0;
+                        if (cfg.soundEnabled) vMiss.play();
+                        if (cfg.screenShake) shakeAmount = 10.f;
+                    }
+                } else if (screen == Screen::GameOver) {
+                    if (btnAgain.clicked()) resetGame();
+                    if (btnToMenu.clicked()) screen = Screen::Menu;
+                }
+            }
+        } 
+window.draw(t);
+                t.setFillColor(sf::Color(255, 220, 120));
+                t.setPosition(25, 78);
+                t.setString("Время: " + std::to_string((int)timeLeft));
+                window.draw(t);
+                if (screen == Screen::Paused) {
+                    sf::RectangleShape ov({(float)window.getSize().x, (float)window.getSize().y});
+                    ov.setFillColor(sf::Color(0,0,0,180));
+                    window.draw(ov);
+                    sf::Text p; p.setFont(font);
+                    p.setString("ПАУЗА\nEsc — продолжить");
+                    p.setCharacterSize(44); p.setFillColor(sf::Color::White);
+                    sf::FloatRect b = p.getLocalBounds();
+                    p.setOrigin(b.left + b.width/2, b.top + b.height/2);
+                    p.setPosition(512, 384);
+                    window.draw(p);
+                }
+            }
+        } else if (screen == Screen::GameOver) {
+            if (fontOk) {
+                sf::Text t; t.setFont(font);
+                t.setString("ИГРА ОКОНЧЕНА\n\nОчки: " + std::to_string(score) +
+                            "\nПромахи: " + std::to_string(missed));
+                t.setCharacterSize(48); t.setFillColor(sf::Color(255, 200, 80));
+                sf::FloatRect b = t.getLocalBounds();
+                t.setOrigin(b.left + b.width/2, b.top + b.height/2);
+                t.setPosition(512, 320);
+                window.draw(t);
+            }
+            btnAgain.draw(window); btnToMenu.draw(window);
+        }
+
+        cursor.setPosition(mouse);
+        window.draw(cursor);
+        window.display();
+    }
+    cfg.save("settings.cfg");
+    return 0;
+}
